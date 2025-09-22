@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: taskmanager
+      POSTGRES_PASSWORD: taskmanager
+      POSTGRES_DB: taskmanager
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - webnet
+
+  api:
+    image: faisalk97/taskmanager-api:latest
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+    networks:
+      - webnet
+    environment:
+      DATABASE_URL: postgres://taskmanager:taskmanager@db:5432/taskmanager
+    depends_on:
+      - db
+
+  frontend:
+    image: faisalk97/taskmanager-frontend:latest
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+    networks:
+      - webnet
+    depends_on:
+      - api
+
+  nginx:
+    image: faisalk97/taskmanager-nginx:latest
+    ports:
+      - "80:80"
+    networks:
+      - webnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+    depends_on:
+      - frontend
+      - api
+
+volumes:
+  db_data:
+
+networks:
+  webnet:
+
